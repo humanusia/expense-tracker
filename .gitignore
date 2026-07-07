@@ -1,0 +1,9 @@
+*.xcworkspace
+*.xcuserdata
+DerivedData/
+Build/
+.build/
+.swiftpm/
+.DS_Store
+.vscode/
+build.log

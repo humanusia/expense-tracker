@@ -1,0 +1,100 @@
+name: iOS Build & Verify
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: Compile Check iOS
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Show Tool Versions
+        run: |
+          echo "=== Xcode ==="
+          xcodebuild -version
+          echo ""
+          echo "=== Swift ==="
+          swift --version
+
+      - name: Compile Swift Files
+        run: |
+          set -o pipefail
+
+          SDK_PATH=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          echo "=== SDK: $SDK_PATH ==="
+          echo ""
+
+          # Setup SPM structure
+          mkdir -p Sources/ExpenseTracker
+          cp ExpenseTrackerApp.swift Sources/ExpenseTracker/
+          cp -r Models Sources/ExpenseTracker/
+          cp -r Views Sources/ExpenseTracker/
+          cp -r Services Sources/ExpenseTracker/
+          cp -r ViewModels Sources/ExpenseTracker/
+          cp -r Helpers Sources/ExpenseTracker/
+
+          echo "=== Source files ==="
+          find Sources -name "*.swift" | sort
+          echo ""
+
+          # Generate Package.swift
+          cat > Package.swift << 'EOF'
+          // swift-tools-version: 5.9
+          import PackageDescription
+          let package = Package(
+              name: "ExpenseTracker",
+              platforms: [.iOS(.v17)],
+              products: [.library(name: "ExpenseTracker", targets: ["ExpenseTracker"])],
+              targets: [.target(name: "ExpenseTracker", path: "Sources/ExpenseTracker")]
+          )
+          EOF
+
+          echo "=== Compiling with SPM ==="
+          swift build \
+            --sdk "$SDK_PATH" \
+            -Xswiftc -target -Xswiftc arm64-apple-ios17.0-simulator \
+            2>&1 | tee build.log || true
+
+      - name: Parse Result
+        run: |
+          echo ""
+          echo "╔══════════════════════════════════════════╗"
+          echo "║          BUILD RESULT                    ║"
+          echo "╚══════════════════════════════════════════╝"
+          echo ""
+
+          COMPILE_ERRORS=$(grep -E "\.swift:[0-9]+:[0-9]+: error:" build.log || true)
+          COMPILE_COUNT=$(echo "$COMPILE_ERRORS" | grep -c "error:" || true)
+
+          echo "🔴 Compile Errors : $COMPILE_COUNT"
+
+          if [ "$COMPILE_COUNT" -gt 0 ]; then
+            echo ""
+            echo "╔══════════════════════════════════════════╗"
+            echo "║  ❌ COMPILE ERROR - ADA YANG SALAH!     ║"
+            echo "╚══════════════════════════════════════════╝"
+            echo ""
+            echo "=== ERRORS ==="
+            echo "$COMPILE_ERRORS"
+            exit 1
+          else
+            echo ""
+            echo "╔══════════════════════════════════════════╗"
+            echo "║  ✅ BUILD SUCCESS - AMAN BRO!           ║"
+            echo "╚══════════════════════════════════════════╝"
+          fi
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
