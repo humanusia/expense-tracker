@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 extension Date {
     var startOfDay: Date {
@@ -52,6 +53,18 @@ extension NumberFormatter {
         formatter.maximumFractionDigits = 0
         return formatter
     }()
+}
+
+// MARK: - Color Helper
+
+func colorFromHex(_ hex: String) -> Color {
+    let sanitized = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+    var int: UInt64 = 0
+    guard Scanner(string: sanitized).scanHexInt64(&int) else { return .blue }
+    let r = Double((int >> 16) & 0xFF) / 255.0
+    let g = Double((int >> 8) & 0xFF) / 255.0
+    let b = Double(int & 0xFF) / 255.0
+    return Color(red: r, green: g, blue: b)
 }
 
 func formatCurrency(_ value: Double) -> String {

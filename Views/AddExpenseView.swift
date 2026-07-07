@@ -28,7 +28,7 @@ struct AddExpenseView: View {
                     HStack {
                         Text("Amount")
                         Spacer()
-                        TextField("0", value: $amount, format: .currency(code: Locale.current.currency?.identifier ?? "USD"))
+                        TextField("0", value: $amount, format: .number)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(width: 120)

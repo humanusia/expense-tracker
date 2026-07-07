@@ -184,7 +184,7 @@ struct DashboardView: View {
                 Chart {
                     ForEach(dailyData) { point in
                         BarMark(
-                            x: .value("Date", point.date.formatted("MM/dd")),
+                            x: .value("Date", point.date.formatted(as: "MM/dd")),
                             y: .value("Amount", point.total)
                         )
                         .foregroundStyle(
@@ -271,16 +271,4 @@ struct SummaryCard: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 14).fill(.regularMaterial))
     }
-}
-
-// MARK: - Color Helper
-
-private func colorFromHex(_ hex: String) -> Color {
-    let sanitized = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-    var int: UInt64 = 0
-    guard Scanner(string: sanitized).scanHexInt64(&int) else { return .blue }
-    let r = Double((int >> 16) & 0xFF) / 255.0
-    let g = Double((int >> 8) & 0xFF) / 255.0
-    let b = Double(int & 0xFF) / 255.0
-    return Color(red: r, green: g, blue: b)
 }
